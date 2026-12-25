@@ -1,0 +1,81 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+
+# ************************************************************
+# SEGURANÇA E PRIVACIDADE
+# ************************************************************
+
+# Variáveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
+
+# Arquivos de configuração com segredos
+application-secrets.properties
+application-secrets.yml
+application-secrets.yaml
+
+# Chaves privadas e certificados
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+
+# ************************************************************
+# LOGS E ARQUIVOS TEMPORÁRIOS
+# ************************************************************
+
+logs/
+*.log
+*.tmp
+*.bak
+
+# ************************************************************
+# BACKUPS DO BANCO DE DADOS
+# ************************************************************
+
+backups/
+*.backup
+*.dump
+*.sql.gz
+
+# ************************************************************
+# ARQUIVOS DO SISTEMA OPERACIONAL
+# ************************************************************
+
+.DS_Store
+Thumbs.db
+Desktop.ini
