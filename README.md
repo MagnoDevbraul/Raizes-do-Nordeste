@@ -240,6 +240,16 @@ a evolução do repositório.
 Atualmente, a execução depende da estrutura do banco
 já criada no ambiente de desenvolvimento.
 
+## Banco de dados
+
+Os scripts SQL de criação da estrutura, carga inicial
+e testes de integridade estão disponíveis no
+diretório `database/`.
+
+Para consultar os procedimentos de instalação,
+configuração e validação, acesse a
+[documentação do banco de dados](database/README.md).
+
 ## 10. Requisitos para execução
 
 - Java 21.
