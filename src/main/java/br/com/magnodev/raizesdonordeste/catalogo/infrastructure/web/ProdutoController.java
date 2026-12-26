@@ -7,6 +7,7 @@ import br.com.magnodev.raizesdonordeste.catalogo.application.usecase.AtualizarPr
 import br.com.magnodev.raizesdonordeste.catalogo.infrastructure.web.dto.ProdutoRequest;
 import br.com.magnodev.raizesdonordeste.catalogo.infrastructure.web.dto.ProdutoResponse;
 import br.com.magnodev.raizesdonordeste.catalogo.domain.Produto;
+import br.com.magnodev.raizesdonordeste.erros.exception.RecursoNaoEncontradoException;
 
 import jakarta.validation.Valid;
 
@@ -29,9 +30,9 @@ public class ProdutoController {
     private final CadastrarProdutoUseCase cadastrarProduto;
     private final AtualizarProdutoUseCase atualizarProduto;
 
-    // ************************************************************
+    // ********************************************************
     // INJEÇÃO DE DEPENDÊNCIA POR CONSTRUTOR
-    // ************************************************************
+    // ********************************************************
 
     public ProdutoController(
             ListarProdutosUseCase listarProdutos,
@@ -45,9 +46,9 @@ public class ProdutoController {
         this.atualizarProduto = atualizarProduto;
     }
 
-    // ************************************************************
+    // ********************************************************
     // ENDPOINT - LISTAR PRODUTOS
-    // ************************************************************
+    // ********************************************************
 
     @GetMapping
     public List<ProdutoResponse> listarTodos() {
@@ -58,23 +59,32 @@ public class ProdutoController {
                 .toList();
     }
 
-    // ************************************************************
+    // ********************************************************
     // ENDPOINT - BUSCAR PRODUTO POR ID
-    // ************************************************************
+    // ********************************************************
 
     @GetMapping("/{id}")
     public ResponseEntity<ProdutoResponse> buscarPorId(
             @PathVariable Long id) {
 
-        return ResponseEntity.of(
-                buscarProduto.executar(id)
-                        .map(ProdutoResponse::de)
+        // Caso o produto não exista, lança a exceção
+        // que será tratada pelo GlobalExceptionHandler.
+        Produto produto = buscarProduto.executar(id)
+                .orElseThrow(() ->
+                        new RecursoNaoEncontradoException(
+                                "Produto com ID " + id
+                                        + " não encontrado."
+                        )
+                );
+
+        return ResponseEntity.ok(
+                ProdutoResponse.de(produto)
         );
     }
 
-    // ************************************************************
+    // ********************************************************
     // ENDPOINT - CADASTRAR PRODUTO
-    // ************************************************************
+    // ********************************************************
 
     @PostMapping
     public ResponseEntity<ProdutoResponse> cadastrar(
@@ -95,23 +105,32 @@ public class ProdutoController {
                 .body(ProdutoResponse.de(produto));
     }
 
-    // ************************************************************
+    // ********************************************************
     // ENDPOINT - ATUALIZAR PRODUTO
-    // ************************************************************
+    // ********************************************************
 
     @PutMapping("/{id}")
     public ResponseEntity<ProdutoResponse> atualizar(
             @PathVariable Long id,
             @Valid @RequestBody ProdutoRequest request) {
 
-        return ResponseEntity.of(
-                atualizarProduto.executar(
-                                id,
-                                request.nome(),
-                                request.descricao(),
-                                request.imagemUrl()
+        // Caso o produto não exista, encaminha a exceção
+        // ao tratamento global de erros.
+        Produto produto = atualizarProduto.executar(
+                        id,
+                        request.nome(),
+                        request.descricao(),
+                        request.imagemUrl()
+                )
+                .orElseThrow(() ->
+                        new RecursoNaoEncontradoException(
+                                "Produto com ID " + id
+                                        + " não encontrado."
                         )
-                        .map(ProdutoResponse::de)
+                );
+
+        return ResponseEntity.ok(
+                ProdutoResponse.de(produto)
         );
     }
 }

@@ -4,7 +4,11 @@ import br.com.magnodev.raizesdonordeste.catalogo.application.port.ProdutoReposit
 import br.com.magnodev.raizesdonordeste.catalogo.application.port.SalvarProdutoPort;
 import br.com.magnodev.raizesdonordeste.catalogo.application.port.AtualizarProdutoPort;
 import br.com.magnodev.raizesdonordeste.catalogo.domain.Produto;
+import br.com.magnodev.raizesdonordeste.erros.exception.ProdutoDuplicadoException;
 
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +27,10 @@ public class ProdutoPersistenceAdapter
         AtualizarProdutoPort {
 
     private final ProdutoJpaRepository repository;
+
+    // Identifica o índice de unicidade criado no PostgreSQL.
+    private static final String INDICE_NOME_PRODUTO =
+            "produto_nome_unique";
 
     // ************************************************************
     // INJEÇÃO DE DEPENDÊNCIA POR CONSTRUTOR
@@ -75,8 +83,9 @@ public class ProdutoPersistenceAdapter
                 produto.imagemUrl()
         );
 
+        // Persiste o produto com tratamento de duplicidade.
         ProdutoJpaEntity entidadeSalva =
-                repository.saveAndFlush(entidade);
+                persistirComValidacao(entidade);
 
         return converterParaDominio(entidadeSalva);
     }
@@ -102,15 +111,79 @@ public class ProdutoPersistenceAdapter
                             dados.imagemUrl()
                     );
 
-                    // Persiste as alterações no banco de dados.
+                    // Persiste com tratamento de duplicidade.
                     ProdutoJpaEntity entidadeAtualizada =
-                            repository.saveAndFlush(entidade);
+                            persistirComValidacao(entidade);
 
-                    // Converte a entidade atualizada para o domínio.
-                    return converterParaDominio(entidadeAtualizada);
+                    return converterParaDominio(
+                            entidadeAtualizada
+                    );
                 });
 
         // Caso o produto não exista, retorna Optional.empty().
+    }
+
+
+// ************************************************************
+// PERSISTÊNCIA COM TRATAMENTO DE DUPLICIDADE
+// ************************************************************
+
+    private ProdutoJpaEntity persistirComValidacao(
+            ProdutoJpaEntity entidade) {
+
+        try {
+
+            // Executa a persistência e força o envio ao banco.
+            return repository.saveAndFlush(entidade);
+
+        } catch (DataIntegrityViolationException exception) {
+
+            // Identifica especificamente a duplicidade do nome.
+            if (violouUnicidadeDoNome(exception)) {
+
+                throw new ProdutoDuplicadoException(
+                        "Já existe um produto cadastrado com esse nome."
+                );
+            }
+
+            // Preserva outras violações de integridade.
+            throw exception;
+        }
+    }
+
+// ************************************************************
+// IDENTIFICAÇÃO DA VIOLAÇÃO DE UNICIDADE
+// ************************************************************
+
+    private boolean violouUnicidadeDoNome(
+            Throwable exception) {
+
+        Throwable causa = exception;
+
+        // Percorre a cadeia de exceções.
+        while (causa != null) {
+
+            if (causa instanceof PSQLException violacao) {
+
+                // Obtém os detalhes do erro retornado pelo PostgreSQL.
+                ServerErrorMessage detalhes =
+                        violacao.getServerErrorMessage();
+
+                // Identifica o código de unicidade e o índice violado.
+                if ("23505".equals(violacao.getSQLState())
+                        && detalhes != null
+                        && INDICE_NOME_PRODUTO.equals(
+                        detalhes.getConstraint()
+                )) {
+
+                    return true;
+                }
+            }
+
+            causa = causa.getCause();
+        }
+
+        return false;
     }
 
     // ************************************************************
