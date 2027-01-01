@@ -1,8 +1,10 @@
 package br.com.magnodev.raizesdonordeste.erros.infrastructure.web;
 
+import br.com.magnodev.raizesdonordeste.erros.exception.CredenciaisInvalidasException;
 import br.com.magnodev.raizesdonordeste.erros.exception.DadosInvalidosException;
 import br.com.magnodev.raizesdonordeste.erros.exception.ProdutoDuplicadoException;
 import br.com.magnodev.raizesdonordeste.erros.exception.RecursoNaoEncontradoException;
+import br.com.magnodev.raizesdonordeste.erros.exception.UsuarioDuplicadoException;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -26,9 +28,26 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // ************************************************************
+    // ********************************************************
+    // HTTP 401 - CREDENCIAIS INVÁLIDAS
+    // ********************************************************
+
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    public ResponseEntity<ApiErrorResponse> tratarCredenciaisInvalidas(
+            CredenciaisInvalidasException exception,
+            HttpServletRequest request) {
+
+        return criarResposta(
+                HttpStatus.UNAUTHORIZED,
+                "Credenciais inválidas.",
+                request,
+                Map.of()
+        );
+    }
+
+    // ********************************************************
     // HTTP 404 - RECURSO NÃO ENCONTRADO
-    // ************************************************************
+    // ********************************************************
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ResponseEntity<ApiErrorResponse> tratarRecursoNaoEncontrado(
@@ -43,9 +62,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ************************************************************
+    // ********************************************************
     // HTTP 409 - PRODUTO DUPLICADO
-    // ************************************************************
+    // ********************************************************
 
     @ExceptionHandler(ProdutoDuplicadoException.class)
     public ResponseEntity<ApiErrorResponse> tratarProdutoDuplicado(
@@ -60,9 +79,26 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ************************************************************
+    // ********************************************************
+    // HTTP 409 - USUÁRIO DUPLICADO
+    // ********************************************************
+
+    @ExceptionHandler(UsuarioDuplicadoException.class)
+    public ResponseEntity<ApiErrorResponse> tratarUsuarioDuplicado(
+            UsuarioDuplicadoException exception,
+            HttpServletRequest request) {
+
+        return criarResposta(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request,
+                Map.of()
+        );
+    }
+
+    // ********************************************************
     // HTTP 400 - DADOS INVÁLIDOS NO DOMÍNIO
-    // ************************************************************
+    // ********************************************************
 
     @ExceptionHandler(DadosInvalidosException.class)
     public ResponseEntity<ApiErrorResponse> tratarDadosInvalidos(
@@ -77,9 +113,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ************************************************************
+    // ********************************************************
     // HTTP 400 - ERROS DE VALIDAÇÃO DO DTO
-    // ************************************************************
+    // ********************************************************
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> tratarValidacao(
@@ -89,6 +125,7 @@ public class GlobalExceptionHandler {
         Map<String, List<String>> campos = new LinkedHashMap<>();
 
         // Organiza as mensagens de validação por campo.
+
         exception.getBindingResult()
                 .getFieldErrors()
                 .forEach(erro -> {
@@ -113,9 +150,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ************************************************************
+    // ********************************************************
     // HTTP 400 - JSON INVÁLIDO
-    // ************************************************************
+    // ********************************************************
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErrorResponse> tratarJsonInvalido(
@@ -130,9 +167,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ************************************************************
+    // ********************************************************
     // HTTP 400 - PARÂMETRO COM TIPO INVÁLIDO
-    // ************************************************************
+    // ********************************************************
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiErrorResponse> tratarParametroInvalido(
@@ -147,9 +184,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ************************************************************
+    // ********************************************************
     // CONSTRUÇÃO PADRONIZADA DA RESPOSTA
-    // ************************************************************
+    // ********************************************************
 
     private ResponseEntity<ApiErrorResponse> criarResposta(
             HttpStatus status,
