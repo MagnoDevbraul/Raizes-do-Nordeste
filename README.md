@@ -78,6 +78,8 @@ A separação de responsabilidades tem como objetivo reduzir
 o acoplamento entre as regras de negócio, a infraestrutura,
 a persistência e a comunicação HTTP.
 
+Consulte a [documentação técnica do projeto](docs/README.md) para acessar a decisão de arquitetura, o caso de uso, o diagrama de sequência e o roteiro de implementação.
+
 ### Camadas
 
 - Domain: modelos e regras de negócio.
