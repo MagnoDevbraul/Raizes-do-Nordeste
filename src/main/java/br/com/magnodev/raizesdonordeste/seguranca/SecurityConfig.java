@@ -1,13 +1,17 @@
 package br.com.magnodev.raizesdonordeste.seguranca;
 
 import jakarta.servlet.DispatcherType;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 // ************************************************************
@@ -19,48 +23,51 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        // Identifica as rotas de login e de escrita no catálogo.
+        var rotas = PathPatternRequestMatcher.withDefaults();
+        var login = rotas.matcher(HttpMethod.POST, "/api/auth/login");
+        var cadastroProduto = rotas.matcher(HttpMethod.POST, "/api/produtos");
+        var atualizacaoProduto = rotas.matcher(HttpMethod.PUT, "/api/produtos/{id}");
 
-        // ************************************************************
-        // IDENTIFICAÇÃO DOS ENDPOINTS DE ESCRITA
-        // ************************************************************
+        // A autenticação da API usa o token Bearer em cada requisição.
+        http.sessionManagement(sessao -> sessao
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+        );
 
-        var cadastroProduto =
-                PathPatternRequestMatcher.withDefaults()
-                        .matcher(
-                                HttpMethod.POST,
-                                "/api/produtos"
-                        );
-
-        var atualizacaoProduto =
-                PathPatternRequestMatcher.withDefaults()
-                        .matcher(
-                                HttpMethod.PUT,
-                                "/api/produtos/{id}"
-                        );
-
-        // ************************************************************
-        // CONFIGURAÇÃO DA PROTEÇÃO CSRF
-        // ************************************************************
-
+        // Aplica a exceção de CSRF somente às rotas listadas.
         http.csrf(csrf -> csrf
-                .ignoringRequestMatchers(
-                        cadastroProduto,
-                        atualizacaoProduto
-                )
+                .ignoringRequestMatchers(login, cadastroProduto, atualizacaoProduto)
+        );
+
+        // Converte o campo "perfil" do JWT em uma autoridade como ROLE_ADMIN_CENTRAL.
+        var conversorPerfis = new JwtGrantedAuthoritiesConverter();
+        conversorPerfis.setAuthoritiesClaimName("perfil");
+        conversorPerfis.setAuthorityPrefix("ROLE_");
+
+        var conversorJwt = new JwtAuthenticationConverter();
+        conversorJwt.setJwtGrantedAuthoritiesConverter(conversorPerfis);
+
+        // Usa o JwtDecoder do JwtConfig para validar o token recebido.
+        http.oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorJwt))
+        );
+
+        // Retorna 401 quando uma rota protegida exige autenticação.
+        http.exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
         );
 
         // ************************************************************
-        // CONFIGURAÇÃO DAS PERMISSÕES DE ACESSO
+        // PERMISSÕES DE ACESSO
         // ************************************************************
 
         http.authorizeHttpRequests(auth -> auth
-
                 // Permite o processamento interno de erros.
-                .dispatcherTypeMatchers(
-                        DispatcherType.ERROR
-                ).permitAll()
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+
+                // Permite que o usuário envie as credenciais para obter o token.
+                .requestMatchers(login).permitAll()
 
                 // Libera a documentação Swagger e OpenAPI.
                 .requestMatchers(
@@ -70,29 +77,21 @@ public class SecurityConfig {
                         "/v3/api-docs/**"
                 ).permitAll()
 
-                // Libera o monitoramento da aplicação.
-                .requestMatchers(
-                        "/actuator/health"
-                ).permitAll()
+                // Libera a verificação de saúde da aplicação.
+                .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
 
-                // Libera a consulta de produtos.
+                // Libera a listagem e a consulta de produtos por ID.
                 .requestMatchers(
                         HttpMethod.GET,
                         "/api/produtos",
                         "/api/produtos/{id}"
                 ).permitAll()
 
-                // Libera temporariamente o cadastro de produtos.
-                .requestMatchers(
-                        cadastroProduto
-                ).permitAll()
+                // Restringe o cadastro e a atualização à administração central.
+                .requestMatchers(cadastroProduto, atualizacaoProduto)
+                .hasRole("ADMIN_CENTRAL")
 
-                // Libera temporariamente a atualização de produtos.
-                .requestMatchers(
-                        atualizacaoProduto
-                ).permitAll()
-
-                // Mantém os demais endpoints bloqueados.
+                // Bloqueia as demais requisições.
                 .anyRequest().denyAll()
         );
 
