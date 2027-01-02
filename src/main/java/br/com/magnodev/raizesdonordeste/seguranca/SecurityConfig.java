@@ -29,6 +29,7 @@ public class SecurityConfig {
         var login = rotas.matcher(HttpMethod.POST, "/api/auth/login");
         var cadastroProduto = rotas.matcher(HttpMethod.POST, "/api/produtos");
         var atualizacaoProduto = rotas.matcher(HttpMethod.PUT, "/api/produtos/{id}");
+        var criarPedidoBalcao = rotas.matcher(HttpMethod.POST, "/api/pedidos/balcao");
 
         // A autenticação da API usa o token Bearer em cada requisição.
         http.sessionManagement(sessao -> sessao
@@ -36,9 +37,12 @@ public class SecurityConfig {
         );
 
         // Aplica a exceção de CSRF somente às rotas listadas.
-        http.csrf(csrf -> csrf
-                .ignoringRequestMatchers(login, cadastroProduto, atualizacaoProduto)
-        );
+        http.csrf(csrf -> csrf.ignoringRequestMatchers(
+                login,
+                cadastroProduto,
+                atualizacaoProduto,
+                criarPedidoBalcao
+        ));
 
         // Converte o campo "perfil" do JWT em uma autoridade como ROLE_ADMIN_CENTRAL.
         var conversorPerfis = new JwtGrantedAuthoritiesConverter();
@@ -91,10 +95,17 @@ public class SecurityConfig {
                 .requestMatchers(cadastroProduto, atualizacaoProduto)
                 .hasRole("ADMIN_CENTRAL")
 
+                // Permite criar pedidos de balcão com o perfil de atendente.
+                .requestMatchers(criarPedidoBalcao)
+                .hasRole("ATENDENTE")
+
                 // Bloqueia as demais requisições.
                 .anyRequest().denyAll()
         );
 
+
+
         return http.build();
+
     }
 }
