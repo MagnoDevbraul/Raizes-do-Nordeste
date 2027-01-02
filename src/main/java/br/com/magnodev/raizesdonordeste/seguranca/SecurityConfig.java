@@ -96,14 +96,14 @@ public class SecurityConfig {
                 .hasRole("ADMIN_CENTRAL")
 
                 // Permite criar pedidos de balcão com o perfil de atendente.
-                .requestMatchers(criarPedidoBalcao)
-                .hasRole("ATENDENTE")
+                .requestMatchers(criarPedidoBalcao).hasRole("ATENDENTE")
+                .requestMatchers(HttpMethod.GET, "/api/pedidos/{id}").hasRole("ATENDENTE")
 
                 // Bloqueia as demais requisições.
                 .anyRequest().denyAll()
+
+
         );
-
-
 
         return http.build();
 
